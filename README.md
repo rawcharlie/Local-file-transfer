@@ -4,20 +4,21 @@
 
 ## Quick start
 
-Install a **JDK 21** with Java and keytool, **Apache Maven 3.9+**, and Git. The Windows launcher uses PowerShell and curl. From PowerShell, run the following commands.
+On the Windows host, install **JDK 21** and Git. Set `JAVA_HOME` to the JDK folder. Clone the repository once from PowerShell.
 
 ```powershell
 git clone https://github.com/rawcharlie/Local-file-transfer.git
-cd Local-file-transfer
-mvn package
-.\Start-Relay.cmd
 ```
 
-The first build downloads dependencies. The launcher looks for the Windows network adapter named `Wi-Fi` and prints the HTTPS address. Wait for **Started Relay**, then open that address on the host PC. Expand **Connect another device** and scan the QR code from a device on the same network.
+1. **Turn on** — Open the cloned `Local-file-transfer` folder in File Explorer and double-click **Start-Relay.cmd**. On first launch the included Maven Wrapper downloads Maven and dependencies and builds Relay automatically. This requires internet access. Later launches reuse the built JAR.
+2. **Connect** — Wait for **Started Relay** and open the printed HTTPS address. Expand **Connect another device** and scan the QR code from a device on the same network.
+3. **Turn off** — Double-click **Start-Relay.cmd** again, type **Y** and press Enter. Press Enter alone to keep sharing. You can also press **Ctrl+C** in the original server window.
+
+The launcher uses Windows PowerShell and the adapter named `Wi-Fi`. No separate Maven installation is needed.
 
 Relay generates a self-signed certificate for the server IP. Browsers may warn that the issuer is unknown. Verify the certificate fingerprint against the host before trusting it. Use **HTTPS** on port **8091**. Plain HTTP returns a 400 error.
 
-Keep the terminal open while sharing. Press **Ctrl+C** to stop the server. Stopping Relay keeps saved files on disk.
+Keep the terminal open while sharing. Stopping Relay interrupts active transfers and keeps saved files on disk.
 
 ## Share a file
 
@@ -65,4 +66,4 @@ The backend uses Java 21, Spring Boot 4.2 and ZXing. The browser interface uses 
 - [index.html](src/main/resources/static/index.html) implements the browser interface and upload recovery.
 - [application.properties](src/main/resources/application.properties) sets the default loopback address and port. The launcher overrides the address for Wi-Fi access.
 
-Stop the server before rebuilding with `mvn package`. To check a change, upload a file larger than 4 MiB, interrupt and resume it, then compare the original and downloaded files with PowerShell's `Get-FileHash`.
+After pulling updates or editing the source, stop the server and run `.\mvnw.cmd package` in the project folder to rebuild. To check a change, upload a file larger than 4 MiB, interrupt and resume it, then compare the original and downloaded files with PowerShell's `Get-FileHash`.

@@ -1,19 +1,34 @@
 @echo off
-cd /d "%~dp0"
+setlocal
+cd /d "%~dp0" || exit /b 1
+set "RELAY_JAR=%CD%\target\relay-1.jar"
+set "RELAY_PORT=8091"
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "%~dp0Check-Relay.ps1"
+if errorlevel 2 goto failed
+if errorlevel 1 exit /b 0
+
+if defined JAVA_HOME set "PATH=%JAVA_HOME%\bin;%PATH%"
+javac -version 2>&1 | findstr /R "^javac 21\." >nul
+if errorlevel 1 (
+ echo Install JDK 21 and set JAVA_HOME to its installation folder.
+ goto failed
+)
 set "LAN="
-for /f %%a in ('powershell -NoProfile -Command "Get-NetIPAddress -InterfaceAlias Wi-Fi -AddressFamily IPv4 | Select-Object -First 1 -ExpandProperty IPAddress"') do set "LAN=%%a"
+for /f %%a in ('powershell -NoProfile -Command "Get-NetIPAddress -InterfaceAlias Wi-Fi -AddressFamily IPv4 -AddressState Preferred | Select-Object -First 1 -ExpandProperty IPAddress"') do set "LAN=%%a"
 if not defined LAN (
  echo Connect to Wi-Fi first.
- pause
- exit /b 1
+ goto failed
 )
-echo HTTPS only. Old http:// bookmarks will show Bad Request.
-echo After Relay starts, open https://%LAN%:8091/ on this Wi-Fi
-curl.exe --noproxy "*" -kfs --max-time 3 https://%LAN%:8091/ | findstr /L /C:"<title>Relay " >nul
-if not errorlevel 1 (
- echo Relay is already running. You can close this window.
- pause
- exit /b 0
+if not exist "%RELAY_JAR%" (
+ echo Building Relay. The first build requires internet access.
+ call "%~dp0mvnw.cmd" package
+ if errorlevel 1 goto failed
 )
-java -jar target\relay-1.jar --server.address=%LAN% --server.port=8091
+echo Open https://%LAN%:%RELAY_PORT%/ after Relay starts.
+echo Keep this window open. Press Ctrl+C or run Start-Relay.cmd again to stop.
+java -jar "%RELAY_JAR%" --server.address=%LAN% --server.port=%RELAY_PORT%
+if errorlevel 1 goto failed
+exit /b 0
+:failed
 pause
+exit /b 1
