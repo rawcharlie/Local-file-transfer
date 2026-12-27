@@ -1,0 +1,13 @@
+target/
+RelayFiles/
+.relay/
+*.key
+*.p12
+*.vault
+*.partial
+*.log
+.env
+.idea/
+.vscode/
+*.iml
+.github/modernize/
