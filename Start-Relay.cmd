@@ -19,6 +19,10 @@ if not defined LAN (
  echo Connect to Wi-Fi first.
  goto failed
 )
+if exist "target\relay-1.pending.jar" (
+ move /Y "target\relay-1.pending.jar" "%RELAY_JAR%" >nul
+ if errorlevel 1 goto failed
+)
 if not exist "%RELAY_JAR%" (
  echo Building Relay. The first build requires internet access.
  call "%~dp0mvnw.cmd" package

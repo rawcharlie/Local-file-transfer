@@ -43,17 +43,50 @@ details img{vertical-align:middle}
 <p>Scan on the same Wi-Fi. The server uses a self-signed HTTPS certificate.</p></details>
 <details><summary>Local network speed</summary><p>Test from a second device to measure Wi-Fi performance. Uses 8 MB.</p>
 <button id="speed">Run speed test</button><output id="result"></output></details>
-<h2>Shared files</h2><div id="list"></div>
+<h2>Shared files</h2>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<a id="archive" href="/archive.zip" download hidden>Download all (.zip)</a>
+<button id="clearFiles" class="remove" hidden>Delete all</button>
+</div>
+<output id="bulkStatus" aria-live="polite"></output>
+<div id="list"></div>
 <footer>On the same Wi-Fi? Open <strong id="address"></strong> on another device.</footer>
 <script>
 const $=id=>document.getElementById(id)
 $('address').textContent=location.origin
 let previous=''
+let deleting=false
+async function removeFile(id,token){
+ const r=await fetch('/files/'+id,{method:'DELETE',headers:token?{'X-Delete-Key':token}:{}})
+ if(!r.ok && r.status!==404)throw Error()
+ if(token)localStorage.removeItem('relay.delete.'+id)
+}
+async function deleteGroup(items,host){
+ if(deleting || !items.length)return
+ const scope=host?'shared files':'files uploaded from this browser'
+ if(!confirm('Permanently delete '+items.length+' '+scope+' from Relay for everyone? This cannot be undone.'))return
+ deleting=true
+ $('clearFiles').disabled=true
+ let failed=0,done=0
+ for(const {id,token} of items){
+  $('bulkStatus').textContent='Deleting '+(++done)+' of '+items.length+'…'
+  try{await removeFile(id,token)}catch{failed++}
+ }
+ $('bulkStatus').textContent=failed?failed+' of '+items.length+' could not be removed.':'Removed '+done+' file(s).'
+ deleting=false
+ $('clearFiles').disabled=false
+ previous=''
+ await refresh()
+}
 async function refresh(){
  try{
   const response=await fetch('/files',{cache:'no-store'})
   if(!response.ok) throw Error()
   const files=await response.json()
+  if(deleting)return
+  const eligible=[]
+  const host=files.some(file=>file.hostCanDelete)
+  $('archive').hidden=!files.length
   $('state').textContent='● Connected'
   if(JSON.stringify(files)===previous)return
   previous=JSON.stringify(files)
@@ -72,6 +105,7 @@ async function refresh(){
    let token
    try{token=localStorage.getItem(key)}catch{}
    if(token || file.hostCanDelete){
+    eligible.push({id:file.id,token})
     const remove=document.createElement('button')
     remove.textContent='Delete'
     remove.className='remove'
@@ -79,9 +113,7 @@ async function refresh(){
      if(!confirm('Delete '+file.name+' from Relay for everyone?'))return
      remove.disabled=true
      try{
-      const r=await fetch(link.href,{method:'DELETE',headers:token?{'X-Delete-Key':token}:{}})
-      if(!r.ok && r.status!==404)throw Error()
-      if(token)localStorage.removeItem(key)
+      await removeFile(file.id,token)
       $('message').textContent='Removed '+file.name
       await refresh()
      }catch{alert('Could not delete this file.');remove.disabled=false}
@@ -90,6 +122,9 @@ async function refresh(){
    }
    $('list').append(row)
   }
+  $('clearFiles').hidden=!eligible.length
+  $('clearFiles').textContent=host?'Delete all':'Delete all my uploads'
+  $('clearFiles').onclick=()=>deleteGroup(eligible,host)
  }catch{$('state').textContent='Disconnected · retrying'}
 }
 const chunkSize=4*1024*1024

@@ -5,6 +5,7 @@ import java.nio.file.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
+import java.util.zip.*;
 import jakarta.servlet.http.*;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -83,6 +84,33 @@ public class Relay {
         if (!uploader && !onServerPc(request))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         Files.delete(vault.file(id));
+    }
+
+    @GetMapping("/archive.zip")
+    void archive(HttpServletRequest request,HttpServletResponse response) throws Exception {
+        var files=list(request,response);
+        response.setContentType("application/zip");
+        response.setHeader("Content-Disposition","attachment; filename=\"Relay-files.zip\"");
+        Set<String> used=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        try (var zip=new ZipOutputStream(new BufferedOutputStream(response.getOutputStream(),65536))) {
+            zip.setLevel(Deflater.NO_COMPRESSION);
+            for (Item item:files) {
+                String name=item.name().replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]","_")
+                        .strip().replaceFirst("[. ]+$","");
+                if (name.isEmpty()) name="file";
+                if (name.matches("(?i)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\\..*)?")) name="_"+name;
+                int dot=name.lastIndexOf('.');
+                if (dot<=0) dot=name.length();
+                String unique=name;
+                for (int n=2;!used.add(unique);n++)
+                    unique=name.substring(0,dot)+" ("+n+")"+name.substring(dot);
+                var entry=new ZipEntry(unique);
+                entry.setTime(item.time());
+                zip.putNextEntry(entry);
+                vault.read(item.id(),zip);
+                zip.closeEntry();
+            }
+        }
     }
 
     @GetMapping("/files/{id}")

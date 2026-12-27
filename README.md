@@ -27,6 +27,12 @@ Keep the terminal open while sharing. Stopping Relay interrupts active transfers
 3. Open the shared list on another device and select **Download**. Only complete files appear. The list refreshes every three seconds.
 4. Select **Delete** and confirm to remove a file from the server. The uploading browser can delete its own files. Anyone using a browser directly on the server PC can delete any shared file.
 
+### Manage multiple files
+
+**Download all (.zip)** streams completed files in one ZIP without saving another copy on the server. Duplicate names receive numeric suffixes. The downloaded ZIP is unencrypted.
+
+**Delete all** on the server PC removes the listed files after confirmation. On other devices, **Delete all my uploads** applies only to files with deletion keys in that browser. Keep the page open until deletion finishes. Files added after confirmation are excluded.
+
 ### Recover an interrupted upload
 
 Relay sends 4 MiB chunks and retries transient failures up to eight times per chunk. After a reload or a longer outage, choose the same unchanged file in the same browser profile at the same HTTPS address. Relay checks saved chunk hashes before continuing. Changing the IP address, clearing site data or leaving private browsing can make saved progress and deletion keys unavailable. Unfinished uploads can occupy disk space until cancelled.
